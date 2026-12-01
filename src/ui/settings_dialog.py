@@ -40,6 +40,20 @@ from ..ecu.constants import WICAN_DEDICATED_SLCAN_PORT
 from ..utils.settings import get_settings
 from ..utils.colormap import reload_colormap
 from ..utils import wifi_switch
+from .theme import (
+    CAPTION_OBJECT,
+    HOVER_WASH,
+    SEARCH_HIGHLIGHT_BG,
+    SEARCH_HIGHLIGHT_TEXT,
+    SUBTLE_OBJECT,
+    get_settings_caption_stylesheet,
+    get_settings_nav_stylesheet,
+    get_settings_search_stylesheet,
+    get_settings_title_stylesheet,
+    rule_color,
+    status_bad_color,
+    status_ok_color,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -947,11 +961,7 @@ class SettingsDialog(QDialog):
         self._search_edit = QLineEdit()
         self._search_edit.setPlaceholderText("Search settings\u2026")
         self._search_edit.setClearButtonEnabled(True)
-        self._search_edit.setStyleSheet(
-            "QLineEdit { padding: 5px 8px; border: 1px solid #ccc; "
-            "border-radius: 4px; font-size: 12px; }"
-            "QLineEdit:focus { border-color: #5b9bd5; }"
-        )
+        self._search_edit.setStyleSheet(get_settings_search_stylesheet(self.palette()))
         self._search_edit.textChanged.connect(self._on_search_changed)
         search_row.addWidget(self._search_edit)
         outer.addLayout(search_row)
@@ -966,13 +976,7 @@ class SettingsDialog(QDialog):
         self._tree.setIndentation(16)
         self._tree.setMinimumWidth(170)
         self._tree.setMaximumWidth(280)
-        self._tree.setStyleSheet(
-            "QTreeWidget { border: none; border-right: 1px solid #d0d0d0; "
-            "outline: none; font-size: 12px; background: #fafafa; }"
-            "QTreeWidget::item { padding: 3px 8px; border-radius: 3px; margin: 1px 4px; }"
-            "QTreeWidget::item:selected { background: #e0ecf8; color: black; }"
-            "QTreeWidget::item:hover:!selected { background: rgba(128,128,128,0.10); }"
-        )
+        self._tree.setStyleSheet(get_settings_nav_stylesheet(self.palette()))
         self._tree.currentItemChanged.connect(self._on_tree_item_changed)
         self._splitter.addWidget(self._tree)
 
@@ -983,10 +987,7 @@ class SettingsDialog(QDialog):
         content_layout.setSpacing(4)
 
         self._page_title = QLabel()
-        self._page_title.setStyleSheet(
-            "font-size: 14px; font-weight: 600; padding-bottom: 6px; "
-            "border-bottom: 1px solid #e0e0e0; margin-bottom: 4px;"
-        )
+        self._page_title.setStyleSheet(get_settings_title_stylesheet(self.palette()))
         content_layout.addWidget(self._page_title)
 
         self._stack = QStackedWidget()
@@ -1019,6 +1020,10 @@ class SettingsDialog(QDialog):
         btn_box.rejected.connect(self.reject)
         btn_box.button(QDialogButtonBox.Apply).clicked.connect(self.apply_settings)
         outer.addWidget(btn_box)
+
+        # Caption colors ride the dialog, keyed by object name, so a label only
+        # carries its own size/padding.
+        self.setStyleSheet(get_settings_caption_stylesheet(self.palette()))
 
     def _build_tree_and_pages(self):
         """Populate the nav tree and stacked pages from the active registry."""
@@ -1215,8 +1220,9 @@ class SettingsDialog(QDialog):
             wtype != "button" or desc.widget_options.get("show_description")
         ):
             desc_lbl = QLabel(desc.description)
+            desc_lbl.setObjectName(CAPTION_OBJECT)
             desc_lbl.setWordWrap(True)
-            desc_lbl.setStyleSheet("color: #555; font-size: 11px; padding-top: 2px;")
+            desc_lbl.setStyleSheet("font-size: 11px; padding-top: 2px;")
             lo.addWidget(desc_lbl)
 
         return container
@@ -1341,7 +1347,8 @@ class SettingsDialog(QDialog):
 
         if not matches:
             no_results = QLabel(f"No settings matching \u201c{query}\u201d")
-            no_results.setStyleSheet("color: #888; font-size: 13px; padding: 20px;")
+            no_results.setObjectName(CAPTION_OBJECT)
+            no_results.setStyleSheet("font-size: 13px; padding: 20px;")
             no_results.setAlignment(Qt.AlignCenter)
             self._search_layout.addWidget(no_results)
             self._search_layout.addStretch()
@@ -1350,7 +1357,8 @@ class SettingsDialog(QDialog):
         count_lbl = QLabel(
             f"{len(matches)} setting{'s' if len(matches) != 1 else ''} found"
         )
-        count_lbl.setStyleSheet("color: #555; font-size: 11px; padding-bottom: 6px;")
+        count_lbl.setObjectName(CAPTION_OBJECT)
+        count_lbl.setStyleSheet("font-size: 11px; padding-bottom: 6px;")
         self._search_layout.addWidget(count_lbl)
 
         current_section = None
@@ -1359,10 +1367,11 @@ class SettingsDialog(QDialog):
             if section != current_section:
                 current_section = section
                 sec_lbl = QLabel(section)
+                sec_lbl.setObjectName(CAPTION_OBJECT)
                 sec_lbl.setStyleSheet(
-                    "font-size: 11px; font-weight: 600; color: #888; "
+                    "font-size: 11px; font-weight: 600; "
                     "padding-top: 10px; padding-bottom: 3px; "
-                    "border-bottom: 1px solid #e8e8e8;"
+                    f"border-bottom: 1px solid {rule_color(self.palette()).name()};"
                 )
                 self._search_layout.addWidget(sec_lbl)
 
@@ -1386,17 +1395,19 @@ class SettingsDialog(QDialog):
 
         desc_html = self._highlight_text(desc.description, query)
         desc_lbl = QLabel(desc_html)
+        desc_lbl.setObjectName(CAPTION_OBJECT)
         desc_lbl.setWordWrap(True)
-        desc_lbl.setStyleSheet("color: #555; font-size: 11px;")
+        desc_lbl.setStyleSheet("font-size: 11px;")
         lo.addWidget(desc_lbl)
 
         path_lbl = QLabel(f"{desc.category} \u203a {desc.subcategory}")
-        path_lbl.setStyleSheet("color: #999; font-size: 10px;")
+        path_lbl.setObjectName(SUBTLE_OBJECT)
+        path_lbl.setStyleSheet("font-size: 10px;")
         lo.addWidget(path_lbl)
 
         card.setStyleSheet(
             "QWidget { border-radius: 4px; }"
-            "QWidget:hover { background: rgba(128,128,128,0.08); }"
+            f"QWidget:hover {{ background: {HOVER_WASH}; }}"
         )
 
         # Clicking navigates to the setting's page
@@ -1418,7 +1429,9 @@ class SettingsDialog(QDialog):
         escaped_query = re.escape(query)
         pattern = re.compile(f"({escaped_query})", re.IGNORECASE)
         return pattern.sub(
-            r'<span style="background:#fff3cd; padding:0 1px;">\1</span>', text
+            rf'<span style="background:{SEARCH_HIGHLIGHT_BG}; '
+            rf'color:{SEARCH_HIGHLIGHT_TEXT}; padding:0 1px;">\1</span>',
+            text,
         )
 
     @staticmethod
@@ -2001,13 +2014,15 @@ class SettingsDialog(QDialog):
             return
         if self._secure_module_available:
             lbl.setText("Installed \u2014 flash operations are available")
-            lbl.setStyleSheet("color: green; font-weight: bold;")
+            lbl.setStyleSheet(
+                f"color: {status_ok_color(self.palette()).name()}; font-weight: bold;"
+            )
         else:
             lbl.setText(
                 "Not installed \u2014 flash operations are disabled.\n"
                 "Contact the project maintainer for access to the security module."
             )
-            lbl.setStyleSheet("color: red;")
+            lbl.setStyleSheet(f"color: {status_bad_color(self.palette()).name()};")
 
     def apply_settings(self):
         """Save all widget values back to AppSettings."""

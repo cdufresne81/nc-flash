@@ -29,7 +29,6 @@ _ALLOWLIST = {
     "mcp_mixin.py": 1,
     "patch_dialog.py": 2,
     "project_wizard.py": 1,
-    "settings_dialog.py": 16,
     "setup_wizard.py": 6,
     "table_viewer.py": 2,
     "widgets/toggle_switch.py": 3,
