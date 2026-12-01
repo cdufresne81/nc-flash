@@ -514,10 +514,15 @@ class TestIdentityClearGuard:
         return next(d for d in SETTINGS_REGISTRY if d.key == "ecu.wican.host")
 
     def _build_host_widget(self):
+        from PySide6.QtWidgets import QApplication
+
         fake = SimpleNamespace(
             _widgets={},
             _pending_wican_device_id="DC:B4:D9:15:11:B8",
             _scan_wican_devices=lambda *a, **k: None,
+            # _create_setting_widget derives its caption color from the palette
+            # of the widget it is building for; the fake stands in for a QWidget.
+            palette=lambda: QApplication.instance().palette(),
         )
         # Retain the container so Qt doesn't GC it (and its child QLineEdit).
         fake._container = SettingsDialog._create_setting_widget(
